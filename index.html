@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synapse Onboarding Journey</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const steps = [
+            {
+                id: 'welcome',
+                title: 'Welcome to Synapse',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Welcome to Your Synapse Journey</h2>
+                        <p className="mb-4">Synapse is a versatile data repository platform that powers data portals, offers robust data governance, and runs collaborative computational challenges.</p>
+                        <p className="mb-4">This onboarding app will walk you through the core features of Synapse so you can get started managing, sharing, and analyzing your data effectively.</p>
+                    </div>
+                )
+            },
+            {
+                id: 'certification',
+                title: '1. Get Certified',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Become a Certified User</h2>
+                        <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                            <p className="font-bold text-yellow-800">Crucial Step!</p>
+                            <p className="text-yellow-700">You <strong>must</strong> pass the 15-question Certified User Quiz before you can upload files, create tables, or generate folders in Synapse.</p>
+                        </div>
+                        <p className="mb-4">Because Synapse stores sensitive research data, including human subjects research, users must demonstrate an understanding of data governance, privacy, and security policies.</p>
+                        <a href="https://docs.synapse.org/synapse-docs/synapse-user-account-types" target="_blank" className="inline-block bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition">Read the Docs & Take Quiz</a>
+                    </div>
+                )
+            },
+            {
+                id: 'projects',
+                title: '2. Create a Project',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Set Up Your First Project</h2>
+                        <p className="mb-4">Projects are the main "containers" in Synapse. They act as online workspaces where you organize data, collaborate, and share your work with teammates or the public.</p>
+                        <ul className="list-disc pl-5 mb-4 space-y-2">
+                            <li>Projects can be kept completely private or shared publicly.</li>
+                            <li>Everything inside a project (files, wikis, tables) inherits the project's sharing settings by default.</li>
+                        </ul>
+                    </div>
+                )
+            },
+            {
+                id: 'wikis',
+                title: '3. Build a Wiki',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Document Your Work</h2>
+                        <p className="mb-4">A Wiki is like a virtual notebook attached directly to your Synapse Project. It's the perfect place to describe your research goals, methodologies, and findings.</p>
+                        <p className="mb-4">Good documentation ensures that when you share your project, collaborators or the public can easily navigate your file structures and reproduce your work.</p>
+                    </div>
+                )
+            },
+            {
+                id: 'datasets',
+                title: '4. Manage Datasets',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Work with Datasets</h2>
+                        <p className="mb-4">A Dataset in Synapse allows you to create a curated collection of files that already exist across different projects or folders.</p>
+                        <ul className="list-disc pl-5 mb-4 space-y-2">
+                            <li>Group related files without duplicating the underlying data.</li>
+                            <li>Create draft versions, and later generate "stable" immutable versions for publication.</li>
+                            <li>Mint DOIs for your stable datasets to directly link them in scientific papers.</li>
+                        </ul>
+                    </div>
+                )
+            },
+            {
+                id: 'docker',
+                title: '5. Docker Registry',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Synapse Docker Registry</h2>
+                        <p className="mb-4">Synapse provides a private Docker registry to store and distribute executable environments on a per-project basis.</p>
+                        <p className="mb-4">You can push Docker images directly to your Synapse projects, ensuring the computational environment needed to run your models is version-controlled and accessible alongside your data.</p>
+                        <div className="bg-gray-800 text-green-400 p-4 rounded font-mono text-sm mb-4">
+                            $ docker login docker.synapse.org<br/>
+                            $ docker push docker.synapse.org/syn12345/my-repo
+                        </div>
+                    </div>
+                )
+            },
+            {
+                id: 'teams',
+                title: '6. Teams & Access Controls',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Collaborate Securely</h2>
+                        <p className="mb-4">Synapse governance supports responsible data sharing through highly customizable Access Controls and Teams.</p>
+                        <ul className="list-disc pl-5 mb-4 space-y-2">
+                            <li><strong>Data Access Types:</strong> Data can be set to Private Access, Controlled Access (requiring special validation for human data), Open Access, or Anonymous.</li>
+                            <li><strong>Teams:</strong> Form Teams to manage group communication, participate in challenges, and easily assign bulk read/write permissions to your projects.</li>
+                        </ul>
+                    </div>
+                )
+            }
+        ];
+
+        const App = () => {
+            const [currentStepIndex, setCurrentStepIndex] = useState(0);
+            const [completedSteps, setCompletedSteps] = useState(new Set());
+
+            const currentStep = steps[currentStepIndex];
+
+            const markCompleteAndNext = () => {
+                const newCompleted = new Set(completedSteps);
+                newCompleted.add(currentStep.id);
+                setCompletedSteps(newCompleted);
+                
+                if (currentStepIndex < steps.length - 1) {
+                    setCurrentStepIndex(currentStepIndex + 1);
+                }
+            };
+
+            return (
+                <div className="flex h-screen bg-slate-50">
+                    {/* Sidebar Navigation */}
+                    <div className="w-80 bg-white border-r border-slate-200 shadow-sm flex flex-col">
+                        <div className="p-6 border-b border-slate-100">
+                            <h1 className="text-xl font-extrabold text-blue-800">Synapse Onboarding</h1>
+                            <p className="text-sm text-slate-500 mt-1">Proof of Concept App</p>
+                        </div>
+                        <nav className="flex-1 overflow-y-auto py-4">
+                            {steps.map((step, index) => {
+                                const isActive = index === currentStepIndex;
+                                const isCompleted = completedSteps.has(step.id);
+                                
+                                return (
+                                    <button 
+                                        key={step.id}
+                                        onClick={() => setCurrentStepIndex(index)}
+                                        className={`w-full text-left px-6 py-3 flex items-center gap-3 transition-colors ${
+                                            isActive ? 'bg-blue-50 border-r-4 border-blue-600' : 'hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                                            isCompleted ? 'bg-green-500 text-white' : 
+                                            isActive ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'
+                                        }`}>
+                                            {isCompleted ? '✓' : (index === 0 ? '!' : index)}
+                                        </div>
+                                        <span className={`font-medium ${isActive ? 'text-blue-800' : 'text-slate-600'}`}>
+                                            {step.title}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </nav>
+                        <div className="p-4 border-t border-slate-100">
+                            <div className="w-full bg-slate-200 rounded-full h-2.5">
+                                <div className="bg-blue-600 h-2.5 rounded-full transition-all" style={{ width: `${(completedSteps.size / steps.length) * 100}%` }}></div>
+                            </div>
+                            <p className="text-xs text-center mt-2 text-slate-500">{completedSteps.size} of {steps.length} completed</p>
+                        </div>
+                    </div>
+
+                    {/* Main Content Area */}
+                    <div className="flex-1 overflow-y-auto p-10 flex flex-col items-center justify-center">
+                        <div className="max-w-2xl w-full bg-white rounded-xl shadow-md p-8 border border-slate-100">
+                            <div className="min-h-[250px]">
+                                {currentStep.content}
+                            </div>
+                            
+                            <div className="mt-8 flex justify-between items-center pt-6 border-t border-slate-100">
+                                <button 
+                                    onClick={() => setCurrentStepIndex(Math.max(0, currentStepIndex - 1))}
+                                    disabled={currentStepIndex === 0}
+                                    className="px-4 py-2 text-slate-500 hover:text-slate-800 disabled:opacity-50 font-medium transition-colors"
+                                >
+                                    Back
+                                </button>
+                                <button 
+                                    onClick={markCompleteAndNext}
+                                    className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow transition-colors"
+                                >
+                                    {currentStepIndex === steps.length - 1 ? 'Finish Onboarding' : 'Mark Complete & Next'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
