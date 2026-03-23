@@ -15,6 +15,13 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Fade-in animation for the modal */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-animate { animation: fadeIn 0.3s ease-out forwards; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans overflow-hidden">
@@ -97,49 +104,96 @@ raw_data_folder = Folder(name="Raw Data", parent_id=my_project.id).store()
                 )
             },
             {
-                id: 'files_provenance',
-                title: '4. Files & Provenance',
+                id: 'files_annotations',
+                title: '4. Files & Annotations',
                 content: (
                     <div>
-                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Upload Data & Track History</h2>
-                        <p className="mb-4">Synapse tracks <strong>Provenance</strong> (the history of how data was generated) using W3C standards. When you upload a file, you can link it to the exact code and input files used to create it.</p>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Upload Data & Add Metadata</h2>
+                        <p className="mb-4">Uploading files is easy, but tagging them with <strong>Annotations</strong> (custom key-value pairs) makes them highly discoverable when you query them later. Good metadata is the heart of Synapse.</p>
                         <CodeBlock code={`
-from synapseclient.models import File, Activity
+from synapseclient.models import File
 
-# 1. Define the Provenance (How was this made?)
+# Upload a file and tag it with metadata immediately
+my_file = File(
+    path="/path/to/samples.csv", 
+    parent_id=raw_data_folder.id,
+    annotations={
+        "assay": ["RNA-seq"],
+        "species": ["Human"],
+        "cohort": ["Control"]
+    }
+).store()
+                        `} />
+                    </div>
+                )
+            },
+            {
+                id: 'provenance',
+                title: '5. Track Provenance',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">How Was This Data Made?</h2>
+                        <p className="mb-4">Synapse tracks <strong>Provenance</strong> (the history of how data was generated) using W3C standards. You can link a generated file to the exact code and input files used to create it, ensuring perfect reproducibility.</p>
+                        <CodeBlock code={`
+from synapseclient.models import Activity, File
+
+# 1. Define the Provenance
 act = Activity(
     name="Data Normalization",
-    used=["syn1111111"], # The Synapse ID of the raw input file
-    executed=["https://github.com/my/repo/blob/main/normalize.py"] # The script used
+    description="Filtered out low-quality reads",
+    used=["syn1111111"], # Synapse ID of raw input data
+    executed=["https://github.com/my/repo/blob/main/normalize.py"] # Script used
 )
 
-# 2. Store the file and its history together
-my_file = File(
-    path="/path/to/results.csv", 
-    parent_id=raw_data_folder.id,
-    activity=act
+# 2. Attach provenance to an existing file
+my_file = File(id="syn1234567").get()
+my_file.activity = act
+my_file.store()
+                        `} />
+                    </div>
+                )
+            },
+            {
+                id: 'datasets_dois',
+                title: '6. Datasets & DOIs',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Publish & Cite Your Work</h2>
+                        <p className="mb-4">A <strong>Dataset</strong> is a curated collection of files. Once your dataset is ready for publication, you can create a stable version and mint a <strong>DOI (Digital Object Identifier)</strong> so it can be cited in scientific journals.</p>
+                        <CodeBlock code={`
+from synapseclient.models import Dataset
+
+# Create a dataset pointing to specific file versions
+my_dataset = Dataset(
+    name="My Published Dataset",
+    parent_id=my_project.id,
+    dataset_items=[
+        {"entityId": "syn111", "versionNumber": 1},
+        {"entityId": "syn222", "versionNumber": 3}
+    ]
 ).store()
 
-# To download a file later:
-downloaded_file = File(id="syn1234567").get()
+# Note: DOIs are permanently minted to stable versions.
+# This is typically done via the Synapse Web UI to 
+# ensure metadata conforms to DataCite standards!
                         `} />
                     </div>
                 )
             },
             {
                 id: 'tables',
-                title: '5. Tables & Views',
+                title: '7. Tables & Views',
                 content: (
                     <div>
                         <h2 className="text-2xl font-bold mb-4 text-blue-700">Query Data Like a Database</h2>
-                        <p className="mb-4">Synapse allows you to create <strong>Tables</strong> and <strong>File Views</strong>. A File View acts as a searchable metadata index of all your files. You can query them using standard SQL syntax directly from Python!</p>
+                        <p className="mb-4">Synapse allows you to create <strong>Tables</strong> and <strong>File Views</strong>. A File View acts as a searchable index of all your files and their annotations. You can query them using standard SQL syntax directly from Python!</p>
                         <CodeBlock code={`
 import synapseclient
 syn = synapseclient.Synapse()
 syn.login()
 
 # Query a Synapse Table or View using SQL
-query = "SELECT * FROM syn12345678 WHERE cell_type = 'PSC'"
+query = "SELECT * FROM syn12345678 WHERE assay = 'RNA-seq'"
 results = syn.tableQuery(query)
 
 # Instantly convert the results to a Pandas DataFrame!
@@ -151,18 +205,18 @@ print(df.head())
             },
             {
                 id: 'wikis',
-                title: '6. Wikis & Documentation',
+                title: '8. Wikis & Documentation',
                 content: (
                     <div>
                         <h2 className="text-2xl font-bold mb-4 text-blue-700">Document Your Research</h2>
-                        <p className="mb-4">Every project can have an attached <strong>Wiki</strong>. It supports Markdown and is essential for helping collaborators understand your methodology.</p>
+                        <p className="mb-4">Every project can have an attached <strong>Wiki</strong>. It supports Markdown and is essential for helping collaborators understand your methodology and data dictionary.</p>
                         <CodeBlock code={`
 from synapseclient.models import Wiki
 
 # Create or update a Wiki using the OOP pattern
 my_wiki = Wiki(
     title="Project Documentation",
-    markdown="## Overview\\nHere is the documentation for my project methodology and data dictionaries.",
+    markdown="## Overview\nHere is the documentation for my project methodology and data dictionaries.",
     owner=my_project.id
 ).store()
                         `} />
@@ -171,7 +225,7 @@ my_wiki = Wiki(
             },
             {
                 id: 'teams',
-                title: '7. Teams & Sharing',
+                title: '9. Teams & Sharing',
                 content: (
                     <div>
                         <h2 className="text-2xl font-bold mb-4 text-blue-700">Collaborate Securely</h2>
@@ -190,10 +244,31 @@ syn.setPermissions(
                         `} />
                     </div>
                 )
+            },
+            {
+                id: 'docker',
+                title: '10. Docker Registry',
+                content: (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-4 text-blue-700">Share Computational Environments</h2>
+                        <p className="mb-4">Synapse isn't just for data files! Every Synapse project includes a private Docker registry. You can push Docker images directly to your projects to ensure your computational models are version-controlled alongside your data.</p>
+                        <CodeBlock code={`
+# Log in to the Synapse registry using your credentials
+$ docker login docker.synapse.org
+
+# Tag your local image with your Synapse Project ID
+$ docker tag my-model docker.synapse.org/syn12345/my-model:v1
+
+# Push the environment directly to your Synapse Project
+$ docker push docker.synapse.org/syn12345/my-model:v1
+                        `} />
+                    </div>
+                )
             }
         ];
 
         const App = () => {
+            const [showModal, setShowModal] = useState(true);
             const [currentStepIndex, setCurrentStepIndex] = useState(0);
             const [completedSteps, setCompletedSteps] = useState(new Set());
 
@@ -210,7 +285,31 @@ syn.setPermissions(
             };
 
             return (
-                <div className="flex h-screen bg-slate-50">
+                <div className="flex h-screen bg-slate-50 relative">
+                    
+                    {/* Welcome Modal Overlay */}
+                    {showModal && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 modal-animate border border-slate-100">
+                                <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                    </svg>
+                                </div>
+                                <h2 className="text-3xl font-extrabold text-center text-slate-800 mb-4">Welcome to Synapse!</h2>
+                                <p className="text-slate-600 text-center mb-6 leading-relaxed">
+                                    Synapse is a powerful data repository platform, but mastering its tools can take a little time. This interactive onboarding journey is designed to guide you through the core concepts and the modern Python client API.
+                                </p>
+                                <button 
+                                    onClick={() => setShowModal(false)}
+                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all active:scale-95"
+                                >
+                                    Start Your Journey
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Sidebar Navigation */}
                     <div className="w-80 bg-white border-r border-slate-200 shadow-sm flex flex-col z-10">
                         <div className="p-6 border-b border-slate-100 bg-white">
